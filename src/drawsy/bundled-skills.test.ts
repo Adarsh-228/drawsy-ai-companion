@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   autoLoadedBundledSkills,
+  CodexAppServer,
   codexSkillInputs,
   loadBundledSkillPrompt,
   loadBundledSkill,
@@ -181,4 +182,62 @@ test("skills outside the bundled folder are not treated as bundled", async () =>
     await loadBundledSkillPrompt({ name: "drawsy-browser-use", path: "/elsewhere/drawsy-browser-use/SKILL.md" }),
     null
   );
+});
+
+const CANVAS_ACTION_SKILLS = ["enhance", "explain", "initiate", "neatup"] as const;
+
+test("canvas action skills are bundled with reachable supporting references", async () => {
+  const skills = await loadBundledSkills();
+  for (const name of CANVAS_ACTION_SKILLS) {
+    const matches = skills.filter((skill) => skill.name === name);
+    assert.equal(matches.length, 1, `${name} must appear exactly once in the catalog.`);
+    const skill = matches[0]!;
+    assert.ok(skill.description.trim());
+    assert.equal(path.resolve(skill.path), path.join(repoRoot, "skills", name, "SKILL.md"));
+    const prompt = await loadBundledSkillPrompt(skill);
+    assert.ok(prompt, `${name} was not inlined.`);
+    const folder = prompt.match(/Relative paths in this skill resolve from (.+)\.$/);
+    assert.ok(folder, `${name} must provide a base folder for supporting references.`);
+    const references = [...prompt.matchAll(/\]\((references\/[^)]+\.md)\)/g)]
+      .map((match) => match[1]!);
+    assert.ok(references.length > 0, `${name} must expose its supporting reference links.`);
+    for (const reference of references) {
+      const referencePath = path.resolve(folder[1]!, reference);
+      assert.ok(referencePath.startsWith(`${path.resolve(folder[1]!)}${path.sep}`));
+      assert.ok((await readFile(referencePath, "utf8")).trim());
+    }
+  }
+});
+
+test("canvas action skills can be invoked alone and reach Codex exactly once in either mode", async () => {
+  const skills = await loadBundledSkills();
+  for (const name of CANVAS_ACTION_SKILLS) {
+    const skill = skills.find((item) => item.name === name)!;
+    assert.ok(skill);
+    const expected = await loadBundledSkillPrompt(skill);
+    for (const generationMode of ["draw", "fast"] as const) {
+      const calls: Array<{ method: string; params: Record<string, unknown> }> = [];
+      const server = Object.assign(Object.create(CodexAppServer.prototype), {
+        threadId: "canvas-skill-test", turnActive: false, folderPath: repoRoot,
+        session: { surfaceKind: "canvas" },
+        lastControls: { models: [], skills, plugins: [], mcpServers: [], apiKeyProviders: [] },
+        request: async (method: string, params: Record<string, unknown>) => {
+          calls.push({ method, params });
+          return { turn: { id: "skill-turn" } };
+        }
+      }) as CodexAppServer;
+      await server.startTurn(`$${name}`, { skills: [skill], plugins: [] }, [], [], [], true, null, null, generationMode);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0]!.method, "turn/start");
+      const input = calls[0]!.params.input as Array<{ type: string; text?: string }>;
+      assert.equal(input.filter((item) => item.text === `Selected Drawsy skill "${name}":\n${expected}`).length, 1);
+      assert.equal(input.at(-1)?.text, `$${name}`);
+      assert.ok(!input.some((item) => item.type === "skill"), "Bundled skills must reach Codex as text.");
+    }
+  }
+});
+
+test("native lookalikes of canvas action skills keep their native paths", async () => {
+  const native = CANVAS_ACTION_SKILLS.map((name) => ({ name, path: path.join(repoRoot, "native-skills", name, "SKILL.md") }));
+  assert.deepEqual(await codexSkillInputs(native), native.map((skill) => ({ type: "skill", ...skill })));
 });

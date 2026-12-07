@@ -788,6 +788,10 @@ ${generationMode === "fast" ? FAST_MODE_INSTRUCTION : drawMode ? NATIVE_CANVAS_C
   }`;
 
 const BUNDLED_SKILL_NAMES = new Set([
+  "enhance",
+  "explain",
+  "initiate",
+  "neatup",
   "drawsy-beautify-diagrams",
   "drawsy-browser-use",
   "drawsy-teaching-diagrams",
