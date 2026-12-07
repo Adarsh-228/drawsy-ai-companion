@@ -84,19 +84,6 @@ Turns may specify `generationMode: "fast"` or `"draw"`; older clients default to
 
 Mermaid input is limited to 256 KiB UTF-8 and requires an `operationId`; `replaceOperationId` replaces only a prior converter-created group. The canvas capability response describes the installed converter's editable families and image fallback. The bridge enforces mode restrictions on internal canvas requests, so suppressing tools in the interface is not the security boundary.
 
-### Canvas action skills
-
-Type `$` in Drawsy chat to select a skill. Companion supplies these bundled skills:
-
-- `$enhance` improves the selected artwork or diagram while preserving its meaning.
-- `$explain` turns the selected subject into a visual explanation.
-- `$initiate` develops an idea into a visual project foundation and starter roadmap.
-- `$neatup` organizes scattered notes while preserving distinct information.
-
-Selecting a skill supplies the task; extra text is optional direction. The skills
-use the selection or main canvas subject and follow the active drawing mode.
-Their supporting references are included in Companion and loaded as needed.
-
 ## Scope
 
 ### Included

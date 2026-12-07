@@ -470,9 +470,6 @@ test("OpenCode exposes the complete bundled Drawsy skill set", async () => {
 
   assert.ok(names.includes("drawsy-teaching-diagrams"));
   assert.ok(names.includes("drawsy-beautify-diagrams"));
-  for (const name of ["enhance", "explain", "initiate", "neatup"]) {
-    assert.ok(names.includes(name), `${name} is missing from OpenCode controls.`);
-  }
   assert.ok(names.includes("drawsy-fast-diagrams"));
   assert.ok(names.includes("drawsy-browser-use"));
 });
